@@ -1,89 +1,95 @@
 <?php
 
+declare(strict_types=1);
+
 namespace K2ouMais\Lei;
+
+use InvalidArgumentException;
 
 final class Lei
 {
+    private const LEI_LENGTH = 20;
+
+    private const CHECKSUM_BASE = 98;
+
+    private const CHECKSUM_MODULUS = 97;
+
     private const INITIAL_CHECKSUM = '00';
 
-    private array $letters = [
-        'A' => '10',
-        'B' => '11',
-        'C' => '12',
-        'D' => '13',
-        'E' => '14',
-        'F' => '15',
-        'G' => '16',
-        'H' => '17',
-        'I' => '18',
-        'J' => '19',
-        'K' => '20',
-        'L' => '21',
-        'M' => '22',
-        'N' => '23',
-        'O' => '24',
-        'P' => '25',
-        'Q' => '26',
-        'R' => '27',
-        'S' => '28',
-        'T' => '29',
-        'U' => '30',
-        'V' => '31',
-        'W' => '32',
-        'X' => '33',
-        'Y' => '34',
-        'Z' => '35',
-    ];
+    private const ENTITY_IDENTIFICATION_LENGTH = 12;
 
-    private array $numbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    private const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
+    /**
+     * Generate a valid LEI.
+     *
+     * @throws InvalidArgumentException
+     */
     public function generate(): string
     {
-        $genericLei = config('lei.lou_code').config('lei.reserved').$this->entityIdentification();
+        $louCode = config('lei.lou_code', '1234');
+        $reserved = config('lei.reserved', '00');
 
-        $calculatedChecksum = (98 - $this->convert($genericLei.self::INITIAL_CHECKSUM)['checksum']);
-
-        $validate = $this->convert($genericLei.str_pad($calculatedChecksum, 2, '0', STR_PAD_LEFT));
-
-        if ($validate['checksum'] !== 1) {
-            $this->generate();
+        if (! is_string($louCode) || preg_match('/^[A-Z0-9]{4}\z/i', $louCode) !== 1) {
+            throw new InvalidArgumentException(
+                'The LEI LOU code must be exactly 4 alphanumeric characters.'
+            );
         }
 
-        return $validate['unconverted'];
+        if (! is_string($reserved) || preg_match('/^[A-Z0-9]{2}\z/i', $reserved) !== 1) {
+            throw new InvalidArgumentException(
+                'The LEI reserved value must be exactly 2 alphanumeric characters.'
+            );
+        }
+
+        $base = strtoupper($louCode).strtoupper($reserved).$this->entityIdentification();
+        $checksum = self::CHECKSUM_BASE - $this->mod97($base.self::INITIAL_CHECKSUM);
+
+        return $base.str_pad((string) $checksum, 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Validate an LEI.
+     */
+    public function validate(string $lei): bool
+    {
+        if (strlen($lei) !== self::LEI_LENGTH) {
+            return false;
+        }
+
+        if (preg_match('/^[A-Z0-9]{20}\z/i', $lei) !== 1) {
+            return false;
+        }
+
+        return $this->mod97($lei) === 1;
     }
 
     private function entityIdentification(): string
     {
-        $lettersAndNumbers = array_merge(array_keys($this->letters), $this->numbers);
+        $maxIndex = strlen(self::ALPHANUMERIC) - 1;
+        $entityIdentification = '';
 
-        $lettersAndNumbersLength = count($lettersAndNumbers) - 1;
-
-        $genericString = '';
-
-        for ($i = 1; $i <= 12; $i++) {
-            $genericString .= $lettersAndNumbers[rand(0, $lettersAndNumbersLength)];
+        for ($i = 0; $i < self::ENTITY_IDENTIFICATION_LENGTH; $i++) {
+            $entityIdentification .= self::ALPHANUMERIC[random_int(0, $maxIndex)];
         }
 
-        return $genericString;
+        return $entityIdentification;
     }
 
-    private function convert(string $lei): array
+    private function mod97(string $value): int
     {
-        return [
-            'unconverted' => strtoupper($lei),
-            'converted' => $convertedLEI = str_replace(array_keys($this->letters), array_values($this->letters), strtoupper($lei)),
-            'checksum' => (int) bcmod($convertedLEI, '97'),
-        ];
-    }
+        $remainder = 0;
 
-    public function validate(string $lei): bool
-    {
-        $leiLength = strlen($lei);
+        foreach (str_split(strtoupper($value)) as $character) {
+            $digits = ctype_alpha($character)
+                ? (string) (ord($character) - 55)
+                : $character;
 
-        if ($leiLength < 20 || $leiLength > 20) {
-            return false;
+            foreach (str_split($digits) as $digit) {
+                $remainder = ($remainder * 10 + (int) $digit) % self::CHECKSUM_MODULUS;
+            }
         }
 
-        return $this->convert($lei)['checksum'] === 1;
+        return $remainder;
     }
 }
