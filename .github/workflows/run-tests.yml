@@ -6,46 +6,79 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: true
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        php: [8.2, 8.1]
-        laravel: [10.*]
-        stability: [prefer-lowest, prefer-stable]
-        include:
-          - laravel: 10.*
-            testbench: 8.*
-            carbon: ^2.63
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
 
-    name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }} - ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.3'
+            laravel: '12.*'
+            testbench: '10.*'
+            stability: prefer-stable
+          - php: '8.3'
+            laravel: '13.*'
+            testbench: '11.*'
+            stability: prefer-stable
+          - php: '8.4'
+            laravel: '12.*'
+            testbench: '10.*'
+            stability: prefer-stable
+          - php: '8.4'
+            laravel: '13.*'
+            testbench: '11.*'
+            stability: prefer-stable
+          - php: '8.5'
+            laravel: '12.*'
+            testbench: '10.*'
+            stability: prefer-stable
+          - php: '8.5'
+            laravel: '13.*'
+            testbench: '11.*'
+            stability: prefer-stable
+          # Paratest currently caps PHP at <8.6. Ignore only the upper bound
+          # until the tooling officially supports PHP 8.6.
+          - php: '8.6'
+            laravel: '13.*'
+            testbench: '11.*'
+            stability: prefer-stable
+            composer-flags: '--ignore-platform-req=php+'
+          - php: '8.3'
+            laravel: '12.*'
+            testbench: '10.*'
+            stability: prefer-lowest
+          - php: '8.3'
+            laravel: '13.*'
+            testbench: '11.*'
+            stability: prefer-lowest
+
+    name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, imagick, fileinfo
+          extensions: dom, mbstring, fileinfo
           coverage: none
-
-      - name: Setup problem matchers
-        run: |
-          echo "::add-matcher::${{ runner.tool_cache }}/php.json"
-          echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
       - name: Install dependencies
         run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" "nesbot/carbon:${{ matrix.carbon }}" --no-interaction --no-update
-          composer update --${{ matrix.stability }} --prefer-dist --no-interaction
-
-      - name: List Installed Dependencies
-        run: composer show -D
+          composer require --dev "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update ${{ matrix.composer-flags }}
+          composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress ${{ matrix.composer-flags }}
 
       - name: Execute tests
         run: vendor/bin/pest

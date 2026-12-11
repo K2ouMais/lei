@@ -1,16 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace K2ouMais\Lei;
 
-use Spatie\LaravelPackageTools\Package;
-use Spatie\LaravelPackageTools\PackageServiceProvider;
+use Illuminate\Support\ServiceProvider;
 
-class LeiServiceProvider extends PackageServiceProvider
+final class LeiServiceProvider extends ServiceProvider
 {
-    public function configurePackage(Package $package): void
+    public function register(): void
     {
-        $package
-            ->name('lei')
-            ->hasConfigFile();
+        $this->mergeConfigFrom(__DIR__.'/../config/lei.php', 'lei');
+
+        $this->app->singleton(Lei::class);
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->publishes([
+                __DIR__.'/../config/lei.php' => config_path('lei.php'),
+            ], 'lei-config');
+        }
     }
 }

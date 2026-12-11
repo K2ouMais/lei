@@ -8,6 +8,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | This is the Local Operating Unit (LOU) code.
+    | It must contain exactly 4 alphanumeric characters.
     |
     */
 
@@ -19,6 +20,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | This is the reserved value of an LEI.
+    | It must contain exactly 2 alphanumeric characters.
     |
     */
 
