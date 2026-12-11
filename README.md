@@ -1,26 +1,56 @@
-# LEI generator and validator
+# LEI generator and validator for Laravel
 
-A package to generate and validate a LEI (Legal Entity Identifier).
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/k2oumais/lei.svg?style=flat-square)](https://packagist.org/packages/k2oumais/lei)
+[![Total Downloads](https://img.shields.io/packagist/dt/k2oumais/lei.svg?style=flat-square)](https://packagist.org/packages/k2oumais/lei)
+[![Tests](https://github.com/K2ouMais/lei/actions/workflows/run-tests.yml/badge.svg?branch=main)](https://github.com/K2ouMais/lei/actions/workflows/run-tests.yml)
+[![Quality](https://github.com/K2ouMais/lei/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/K2ouMais/lei/actions/workflows/quality.yml)
+[![License](https://img.shields.io/packagist/l/k2oumais/lei.svg?style=flat-square)](https://packagist.org/packages/k2oumais/lei)
+
+Generate and validate Legal Entity Identifiers (LEIs) in Laravel. The package works completely offline and implements the ISO 17442 mod 97-10 checksum algorithm.
+
+## Requirements
+
+- PHP 8.3 or higher
+- Laravel 12 or Laravel 13
+
+The package has no database requirements and does not need the BCMath extension.
+
+| PHP | Laravel 12 | Laravel 13 |
+| --- | :---------: | :---------: |
+| 8.3 | ✓ | ✓ |
+| 8.4 | ✓ | ✓ |
+| 8.5 | ✓ | ✓ |
+| 8.6 | – | ✓ |
+
+The combinations above are covered by CI. PHP 8.6 is currently tested against
+Laravel 13 because the testing tooling used by this package does not support
+Laravel 12 on PHP 8.6 yet.
+
+Projects on PHP 7.4–8.2 or Laravel 10/11 can continue using the `1.0.x` line.
+See [UPGRADING](UPGRADING.md) when moving to 2.0.
 
 ## Installation
 
-You can install the package via composer:
+Install the package with Composer:
 
 ```bash
 composer require k2oumais/lei
 ```
 
-You can publish the config file with:
+Laravel discovers the service provider and the `Lei` facade automatically.
+
+To publish the configuration file:
 
 ```bash
 php artisan vendor:publish --tag="lei-config"
 ```
 
-This is the contents of the published config file:
+## Configuration
+
+The published `config/lei.php` file contains:
 
 ```php
 return [
-
     /*
     |--------------------------------------------------------------------------
     | LEI Prefix
@@ -45,29 +75,92 @@ return [
 ];
 ```
 
+The LOU code must contain exactly 4 alphanumeric characters and the reserved
+value exactly 2 alphanumeric characters. Invalid configuration values throw an
+`InvalidArgumentException` when generating an LEI.
+
 ## Usage
 
+### Using the class directly
+
 ```php
+use K2ouMais\Lei\Lei;
 
-$lei = new K2ouMais\Lei\Lei();
+$lei = new Lei();
 
-// Generate a LEI
-$generatedLei = $lei->generate();   // 123400V9I8UWAKBIWH79
+// Generate a valid LEI
+$generatedLei = $lei->generate(); // e.g. 123400V9I8UWAKBIWH79
 
-// Validate a LEI
-$validateLei = $lei->validate('123400V9I8UWAKBIWH79');  // true 
-$validateLei = $lei->validate('12340013KCVCMU58YY44');  // false
+// Validate an LEI
+$isValid = $lei->validate($generatedLei);                // true
+$isValid = $lei->validate('529900T8BM49AURSDO55');       // true
+$isValid = $lei->validate('529900T8BM49AURSDO56');       // false
 ```
 
-## Testing
+### Using the facade
+
+```php
+use K2ouMais\Lei\Facades\Lei;
+
+$generatedLei = Lei::generate();
+
+$isValid = Lei::validate('529900T8BM49AURSDO55'); // true
+```
+
+### Validation rules
+
+`validate()` checks the following:
+
+- The value is exactly 20 characters long.
+- Every character is an ASCII letter or digit.
+- The ISO 17442 mod 97-10 checksum is valid.
+
+Lowercase LEIs are accepted and validated case-insensitively. Invalid input
+returns `false`; it never throws an exception.
+
+## LEI structure
+
+An LEI consists of 20 characters:
+
+```text
+1234 00 V9I8UWAKBIWH 79
+└──┬─┘ └┬┘ └────┬────┘ └┬┘
+   │    │       │       └── check digits (2)
+   │    │       └────────── entity identification (12)
+   │    └────────────────── reserved value (2)
+   └─────────────────────── LOU code (4)
+```
+
+The generator creates the 12-character entity identification part with
+`random_int()` and calculates the two check digits. Every generated LEI is
+valid according to the same checksum used by `validate()`.
+
+## Testing and quality checks
 
 ```bash
-composer test
+composer test          # Pest
+composer analyse       # PHPStan / Larastan
+composer format        # Laravel Pint
+composer format:test   # Check formatting without changing files
+composer check         # Formatting check, static analysis, and tests
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request, run:
+
+```bash
+composer check
 ```
 
 ## Changelog
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+Please see [CHANGELOG](CHANGELOG.md) for recent changes.
+
+## Security
+
+If you discover a security issue, please follow the instructions in
+[SECURITY](SECURITY.md).
 
 ## Credits
 
@@ -75,4 +168,4 @@ Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed re
 
 ## License
 
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+The MIT License (MIT). Please see the [License File](LICENSE.md) for more information.
