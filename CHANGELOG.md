@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.0 - 2026-12-30
+
+### Added
+
+- Laravel validation rule `K2ouMais\Lei\Rules\LeiRule` and a `lei` validator
+  rule alias.
+- Coverage job in CI that uploads the HTML and Clover reports as artifacts.
+- `CONTRIBUTING.md` with development setup and quality check instructions.
+
+### Changed
+
+- CI tests PHP 8.6 without ignoring platform requirements.
+- The quality workflow runs on PHP 8.6 and includes `composer audit`.
+- Expanded configuration tests for invalid types, lengths, and characters.
+- Clarified in the README that validation and generation work offline and do
+  not verify or register LEIs with GLEIF.
+
 ## 2.0.0 - 2026-12-11
 
 ### Added

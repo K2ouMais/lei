@@ -25,7 +25,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           extensions: dom, mbstring, fileinfo
           coverage: none
 
@@ -37,8 +37,44 @@ jobs:
       - name: Validate composer.json
         run: composer validate --strict --no-check-publish
 
+      - name: Audit dependencies
+        run: composer audit --no-interaction
+
       - name: Check code style
         run: vendor/bin/pint --test
 
       - name: Run static analysis
         run: vendor/bin/phpstan analyse --no-progress
+
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: dom, mbstring, fileinfo
+          coverage: xdebug
+
+      - name: Install dependencies
+        run: |
+          composer require --dev "laravel/framework:13.*" "orchestra/testbench:11.*" --no-interaction --no-update
+          composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Run tests with coverage
+        env:
+          XDEBUG_MODE: coverage
+        run: composer test-coverage
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: |
+            build/coverage
+            build/logs/clover.xml

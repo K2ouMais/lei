@@ -107,6 +107,28 @@ $generatedLei = Lei::generate();
 $isValid = Lei::validate('529900T8BM49AURSDO55'); // true
 ```
 
+### Using the validation rule
+
+Use `LeiRule` in a Laravel validator or form request:
+
+```php
+use Illuminate\Support\Facades\Validator;
+use K2ouMais\Lei\Rules\LeiRule;
+
+$validator = Validator::make($request->all(), [
+    'lei' => ['required', 'string', new LeiRule()],
+]);
+```
+
+The package also registers a `lei` rule alias:
+
+```php
+'lei' => ['required', 'string', 'lei'],
+```
+
+Both accept valid LEIs case-insensitively and fail with
+`The :attribute must be a valid LEI.` otherwise.
+
 ### Validation rules
 
 `validate()` checks the following:
@@ -117,6 +139,12 @@ $isValid = Lei::validate('529900T8BM49AURSDO55'); // true
 
 Lowercase LEIs are accepted and validated case-insensitively. Invalid input
 returns `false`; it never throws an exception.
+
+Validation is performed offline. `validate()` only checks the LEI format and
+the ISO 17442 checksum; it does not verify whether an LEI exists, is active, or
+is registered in the GLEIF database. Likewise, `generate()` creates a
+structurally valid LEI for testing or development purposes but does not register
+it with a LOU or GLEIF.
 
 ## LEI structure
 
@@ -152,6 +180,9 @@ Issues and pull requests are welcome. Before opening a pull request, run:
 ```bash
 composer check
 ```
+
+See [CONTRIBUTING](CONTRIBUTING.md) for local setup and contribution
+guidelines.
 
 ## Changelog
 
