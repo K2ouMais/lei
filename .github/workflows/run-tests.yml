@@ -46,13 +46,10 @@ jobs:
             laravel: '13.*'
             testbench: '11.*'
             stability: prefer-stable
-          # Paratest currently caps PHP at <8.6. Ignore only the upper bound
-          # until the tooling officially supports PHP 8.6.
           - php: '8.6'
             laravel: '13.*'
             testbench: '11.*'
             stability: prefer-stable
-            composer-flags: '--ignore-platform-req=php+'
           - php: '8.3'
             laravel: '12.*'
             testbench: '10.*'
@@ -77,8 +74,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          composer require --dev "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update ${{ matrix.composer-flags }}
-          composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress ${{ matrix.composer-flags }}
+          composer require --dev "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+          composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress
 
       - name: Execute tests
         run: vendor/bin/pest

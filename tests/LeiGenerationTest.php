@@ -34,23 +34,35 @@ it('uses the configured lou code and reserved value', function () {
         ->and($this->lei->validate($lei))->toBeTrue();
 });
 
-it('throws when the lou code is invalid', function () {
-    config()->set('lei.lou_code', 'TOO-LONG');
+it('throws when the lou code is invalid', function (mixed $louCode) {
+    config()->set('lei.lou_code', $louCode);
 
     $this->lei->generate();
 })->throws(
     InvalidArgumentException::class,
     'The LEI LOU code must be exactly 4 alphanumeric characters.'
-);
+)->with([
+    'too short' => 'ABC',
+    'too long' => 'TOO-LONG',
+    'invalid characters' => 'AB-D',
+    'integer' => 1234,
+    'null' => null,
+]);
 
-it('throws when the reserved value is invalid', function () {
-    config()->set('lei.reserved', '1');
+it('throws when the reserved value is invalid', function (mixed $reserved) {
+    config()->set('lei.reserved', $reserved);
 
     $this->lei->generate();
 })->throws(
     InvalidArgumentException::class,
     'The LEI reserved value must be exactly 2 alphanumeric characters.'
-);
+)->with([
+    'too short' => '1',
+    'too long' => '123',
+    'invalid characters' => 'A!',
+    'integer' => 12,
+    'null' => null,
+]);
 
 it('can be resolved from the container', function () {
     expect(app(Lei::class))->toBeInstanceOf(Lei::class);
